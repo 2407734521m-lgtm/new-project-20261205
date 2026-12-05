@@ -2,8 +2,10 @@
   <div class="page">
     <div class="face-stage" onclick="petTapped">
       <div class="eyes">
+        <div class="miku-accent accent-left"></div>
         <div class="eye left-eye {{ eyeLeftClass }} {{ eyeMotionClass }}"></div>
         <div class="eye right-eye {{ eyeRightClass }} {{ eyeMotionClass }}"></div>
+        <div class="miku-accent accent-right"></div>
       </div>
       <text class="heart" if="{{ heartVisible }}">♥</text>
       <text class="status">{{ statusText }}</text>
@@ -18,46 +20,45 @@
 <script>
 import battery from '@system.battery'
 import vibrator from '@system.vibrator'
-import expressions from '../../common/expressions'
 import { loadState, saveState, applyIdleDrift, registerInteraction } from '../../common/pet-state'
 
 const EYE_MAP = {
   neutral: ['round-eye', 'round-eye'],
-  happy: ['round-eye', 'round-eye'],
-  'big-smile': ['happy-eye', 'happy-eye'],
+  happy: ['smile-eye', 'smile-eye'],
+  'big-smile': ['crescent-eye', 'crescent-eye'],
   'wink-left': ['wink-eye', 'round-eye'],
   'wink-right': ['round-eye', 'wink-eye'],
-  sleepy: ['sleepy-eye', 'sleepy-eye'],
+  sleepy: ['heavy-lid-eye', 'heavy-lid-eye'],
   sleeping: ['closed-eye', 'closed-eye'],
   surprised: ['wide-eye', 'wide-eye'],
   shy: ['soft-eye', 'soft-eye'],
-  blush: ['happy-eye', 'happy-eye'],
+  blush: ['soft-eye', 'smile-eye'],
   love: ['heart-eye', 'heart-eye'],
-  'heart-hands': ['heart-eye', 'heart-eye'],
+  'heart-hands': ['heart-eye', 'soft-eye'],
   excited: ['spark-eye', 'spark-eye'],
-  curious: ['round-eye', 'wide-eye'],
-  thinking: ['soft-eye', 'wink-eye'],
-  confused: ['soft-eye', 'wide-eye'],
+  curious: ['round-eye', 'tall-eye'],
+  thinking: ['look-up-eye', 'look-up-eye'],
+  confused: ['tilt-eye', 'wide-eye'],
   sad: ['sad-eye', 'sad-eye'],
-  crying: ['sad-eye', 'sad-eye'],
+  crying: ['sad-eye', 'tear-eye'],
   angry: ['angry-eye', 'angry-eye'],
-  pout: ['angry-eye', 'angry-eye'],
-  determined: ['angry-eye', 'angry-eye'],
-  proud: ['happy-eye', 'happy-eye'],
-  relaxed: ['sleepy-eye', 'sleepy-eye'],
-  bored: ['closed-eye', 'sleepy-eye'],
-  lonely: ['soft-eye', 'soft-eye'],
-  tired: ['sleepy-eye', 'sleepy-eye'],
-  energetic: ['spark-eye', 'spark-eye'],
-  playful: ['wink-eye', 'round-eye'],
-  teasing: ['wink-eye', 'soft-eye'],
-  cheerful: ['happy-eye', 'happy-eye'],
-  worried: ['sad-eye', 'sad-eye'],
-  scared: ['wide-eye', 'wide-eye'],
-  sick: ['closed-eye', 'closed-eye'],
-  hungry: ['round-eye', 'round-eye'],
-  'low-battery': ['sleepy-eye', 'sleepy-eye'],
-  charging: ['happy-eye', 'happy-eye'],
+  pout: ['pout-eye', 'pout-eye'],
+  determined: ['sharp-eye', 'sharp-eye'],
+  proud: ['smile-eye', 'wink-eye'],
+  relaxed: ['soft-eye', 'soft-eye'],
+  bored: ['flat-eye', 'heavy-lid-eye'],
+  lonely: ['small-eye', 'small-eye'],
+  tired: ['heavy-lid-eye', 'closed-eye'],
+  energetic: ['spark-eye', 'wide-eye'],
+  playful: ['wink-eye', 'smile-eye'],
+  teasing: ['wink-eye', 'tilt-eye'],
+  cheerful: ['crescent-eye', 'smile-eye'],
+  worried: ['worried-eye', 'worried-eye'],
+  scared: ['wide-eye', 'small-eye'],
+  sick: ['uneven-eye', 'uneven-eye'],
+  hungry: ['round-eye', 'soft-eye'],
+  'low-battery': ['heavy-lid-eye', 'flat-eye'],
+  charging: ['spark-eye', 'smile-eye'],
   goodnight: ['closed-eye', 'closed-eye']
 }
 
@@ -80,18 +81,6 @@ const MOTION_MAP = {
   love: 'soft-blink',
   happy: 'soft-blink',
   charging: 'soft-blink'
-}
-
-const MOOD_LABELS = {
-  happy: '心情不错',
-  sleepy: '有点困了',
-  bored: '有一点无聊',
-  love: '喜欢和你待在一起',
-  curious: '正在观察',
-  angry: '哼！',
-  'low-battery': '电量有点低',
-  charging: '正在充电',
-  goodnight: '晚安'
 }
 
 export default {
@@ -222,12 +211,6 @@ export default {
     vibrator.vibrate({ mode: 'short' })
   },
 
-  showMood() {
-    const current = expressions.indexOf(this.state.mood)
-    this.state.mood = expressions[(current + 1) % expressions.length]
-    this.specialMoodUntil = Date.now() + 10000
-    this.syncState()
-  }
 }
 </script>
 
@@ -247,7 +230,7 @@ export default {
   align-items: center;
 }
 .eyes {
-  width: 72px;
+  width: 88px;
   height: 30px;
   flex-direction: row;
   justify-content: space-between;
@@ -258,6 +241,9 @@ export default {
   height: 15px;
   background-color: #ffffff;
   border-radius: 8px;
+  transition-property: width, height, border-radius, background-color;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
   animation-duration: 4800ms;
   animation-iteration-count: infinite;
   animation-timing-function: ease-in-out;
@@ -269,7 +255,23 @@ export default {
 .double-blink { animation-name: double-blink; }
 .slow-blink { animation-name: slow-blink; }
 .alert-blink { animation-name: alert-blink; animation-duration: 2200ms; }
+.miku-accent { width: 2px; height: 8px; background-color: #54d6d0; border-radius: 2px; }
+.accent-left { transform: rotate(-24deg); margin-right: 3px; }
+.accent-right { transform: rotate(24deg); margin-left: 3px; }
 .round-eye { width: 15px; height: 15px; border-radius: 8px; }
+.smile-eye { width: 17px; height: 11px; border-radius: 10px 10px 4px 4px; }
+.crescent-eye { width: 18px; height: 5px; border-radius: 2px 2px 10px 10px; }
+.heavy-lid-eye { width: 18px; height: 7px; border-radius: 8px 8px 2px 2px; }
+.tall-eye { width: 12px; height: 20px; border-radius: 9px; }
+.look-up-eye { width: 14px; height: 9px; border-radius: 9px 9px 3px 3px; transform: translateY(-3px); }
+.tilt-eye { width: 17px; height: 8px; border-radius: 8px; transform: rotate(10deg); }
+.tear-eye { width: 11px; height: 16px; border-radius: 8px 8px 9px 2px; }
+.pout-eye { width: 17px; height: 6px; border-radius: 3px; transform: rotate(5deg); }
+.sharp-eye { width: 18px; height: 6px; border-radius: 2px 8px 2px 8px; transform: skewY(-10deg); }
+.flat-eye { width: 17px; height: 3px; border-radius: 2px; }
+.small-eye { width: 9px; height: 9px; border-radius: 6px; }
+.worried-eye { width: 15px; height: 10px; border-radius: 10px 10px 3px 3px; transform: rotate(8deg); }
+.uneven-eye { width: 14px; height: 5px; border-radius: 8px 8px 2px 2px; transform: rotate(-7deg); }
 .wide-eye { width: 19px; height: 19px; border-radius: 10px; }
 .soft-eye { width: 15px; height: 11px; border-radius: 8px; }
 .sleepy-eye { width: 19px; height: 9px; border-radius: 10px 10px 3px 3px; }
