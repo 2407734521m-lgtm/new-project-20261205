@@ -5,28 +5,22 @@
       <text class="battery">{{ batteryText }}</text>
     </div>
 
-    <div class="pet-stage" onclick="petTapped">
-      <div class="halo"></div>
-      <div class="pet">
-        <text class="hair">⌒</text>
-        <text class="face">{{ face }}</text>
-        <text class="body">♡</text>
+    <div class="face-stage" onclick="petTapped">
+      <div class="face-wrap">
+        <div class="eyes">
+          <text class="eye left-eye">{{ eyeLeft }}</text>
+          <text class="eye right-eye">{{ eyeRight }}</text>
+        </div>
+        <text class="mouth">{{ mouth }}</text>
       </div>
       <text class="mood">{{ moodLabel }}</text>
-      <text class="hint">戳戳我</text>
+      <text class="hint">轻触和我互动</text>
     </div>
 
-    <div class="stats">
-      <text class="stat">亲密 {{ affection }}%</text>
-      <text class="stat">精力 {{ energy }}%</text>
-      <text class="stat">无聊 {{ boredom }}%</text>
-    </div>
-
-    <div class="actions">
+    <div class="bottom-row">
       <text class="action" onclick="startFocus">专注 25′</text>
-      <text class="action" onclick="showMood">换心情</text>
+      <text class="status">{{ statusText }}</text>
     </div>
-    <text class="footer">{{ statusText }}</text>
   </div>
 </template>
 
@@ -37,39 +31,72 @@ import expressions from '../../common/expressions'
 import { loadState, saveState, applyIdleDrift, registerInteraction } from '../../common/pet-state'
 
 const FACE_MAP = {
-  neutral: '•ᴗ•', happy: 'ᵔᴗᵔ', 'big-smile': '≧ᴗ≦', 'wink-left': '˘ᴗ•',
-  'wink-right': '•ᴗ˘', sleepy: '－ᴗ－', sleeping: '－﹏－', surprised: '⊙ᴗ⊙',
-  shy: '⁄⁄ᴗ⁄⁄', blush: '⁄ᴗ⁄', love: '♡ᴗ♡', 'heart-hands': 'ღᴗღ',
-  excited: '✧ᴗ✧', curious: '？ᴗ？', thinking: '•ᴗ•…', confused: '⊙﹏⊙',
-  sad: '；ᴗ；', crying: 'ಥᴗಥ', angry: 'ಠ益ಠ', pout: '￣へ￣',
-  determined: '•̀ᴗ•́', proud: '⌐ᴗ⌐', relaxed: 'ᵕᴗᵕ', bored: '－ᴗ－',
-  lonely: '｡ᴗ｡', tired: '＿ᴗ＿', energetic: 'ᕕ(ᐛ)ᕗ', playful: '≖ᴗ≖',
-  teasing: '¬ᴗ¬', cheerful: '✿ᴗ✿', worried: '•﹏•', scared: '⊙﹏⊙',
-  sick: '×ᴗ×', hungry: 'ᵕ﹃ᵕ', 'low-battery': '；﹏；',
-  charging: '⚡ᴗ⚡', goodnight: '－ᴗ－'
+  neutral: ['●', '●', 'ᴗ'],
+  happy: ['●', '●', 'ᴗ'],
+  'big-smile': ['^', '^', 'ω'],
+  'wink-left': ['－', '●', 'ᴗ'],
+  'wink-right': ['●', '－', 'ᴗ'],
+  sleepy: ['⌒', '⌒', '﹏'],
+  sleeping: ['－', '－', '﹏'],
+  surprised: ['●', '●', 'o'],
+  shy: ['●', '●', '﹏'],
+  blush: ['ᴗ', 'ᴗ', 'ᴗ'],
+  love: ['♥', '♥', 'ᴗ'],
+  'heart-hands': ['♥', '♥', 'ω'],
+  excited: ['✦', '✦', 'ω'],
+  curious: ['●', '◉', 'ᴗ'],
+  thinking: ['●', '◔', '…'],
+  confused: ['◔', '◕', '﹏'],
+  sad: ['◕', '◕', '﹏'],
+  crying: ['◕', '◕', '︿'],
+  angry: ['▰', '▰', 'へ'],
+  pout: ['－', '－', 'з'],
+  determined: ['▰', '▰', 'ᴗ'],
+  proud: ['⌒', '⌒', 'ᴗ'],
+  relaxed: ['⌒', '⌒', 'ᴗ'],
+  bored: ['－', '－', '﹏'],
+  lonely: ['●', '●', '﹏'],
+  tired: ['⌒', '⌒', '﹏'],
+  energetic: ['✦', '✦', 'ω'],
+  playful: ['◕', '●', 'ᴗ'],
+  teasing: ['◔', '●', 'з'],
+  cheerful: ['^', '^', 'ᴗ'],
+  worried: ['◕', '◕', '﹏'],
+  scared: ['●', '●', 'o'],
+  sick: ['×', '×', '﹏'],
+  hungry: ['●', '●', 'ω'],
+  'low-battery': ['⌒', '⌒', '﹏'],
+  charging: ['●', '●', 'ᴗ'],
+  goodnight: ['－', '－', '﹏']
 }
 
 const MOOD_LABELS = {
-  happy: '今天心情不错', sleepy: '有点困了', bored: '有一点无聊',
-  love: '喜欢和你待在一起', curious: '在观察周围', angry: '哼！',
-  'low-battery': '电量有点低', charging: '正在充电', goodnight: '晚安'
+  happy: '心情不错',
+  sleepy: '有点困了',
+  bored: '有一点无聊',
+  love: '喜欢和你待在一起',
+  curious: '正在观察',
+  angry: '哼！',
+  'low-battery': '电量有点低',
+  charging: '正在充电',
+  goodnight: '晚安'
 }
 
 export default {
   private: {
     clock: '--:--',
     batteryText: '电量 --%',
-    face: 'ᵔᴗᵔ',
+    eyeLeft: '●',
+    eyeRight: '●',
+    mouth: 'ᴗ',
     moodLabel: '正在醒来…',
-    affection: 20,
-    energy: 85,
-    boredom: 10,
-    statusText: '点一下初音，和她互动',
+    statusText: '点一下屏幕和我互动',
     state: { affection: 20, energy: 85, boredom: 10, mood: 'happy', lastInteraction: 0, lastDriftAt: 0 },
     focusEndsAt: 0,
     lastMoodAt: 0,
     lastBatteryAt: 0,
     lastSavedAt: 0,
+    specialMoodUntil: 0,
     timerId: null
   },
 
@@ -89,10 +116,10 @@ export default {
   },
 
   syncState() {
-    this.affection = Math.round(this.state.affection)
-    this.energy = Math.round(this.state.energy)
-    this.boredom = Math.round(this.state.boredom)
-    this.face = FACE_MAP[this.state.mood] || FACE_MAP.happy
+    const face = FACE_MAP[this.state.mood] || FACE_MAP.happy
+    this.eyeLeft = face[0]
+    this.eyeRight = face[1]
+    this.mouth = face[2]
     this.moodLabel = MOOD_LABELS[this.state.mood] || '陪你一会儿'
   },
 
@@ -108,25 +135,29 @@ export default {
       battery.getStatus({
         success: function (data) {
           const level = Math.round(data.level * 100)
-          self.batteryText = '电量 ' + level + '%'
-          if (level <= 15 && self.state.mood !== 'low-battery') {
+          self.batteryText = level + '%'
+          if (level <= 15) {
             self.state.mood = 'low-battery'
-            self.statusText = '电量低了，记得给手环充电'
+            self.statusText = '电量低了，请记得充电'
             self.syncState()
-          } else if (data.charging) {
+          } else if (data.charging && Date.now() > self.specialMoodUntil) {
             self.state.mood = 'charging'
+            self.statusText = '正在补充能量'
+            self.syncState()
+          } else if (!data.charging && (self.state.mood === 'charging' || self.state.mood === 'low-battery')) {
+            self.state.mood = 'happy'
             self.syncState()
           }
         },
         fail: function (err, code) {
-          self.batteryText = '电量暂不可读'
+          self.batteryText = '--%'
           console.log('battery error', code)
         }
       })
     }
 
     this.state = applyIdleDrift(this.state, Date.now())
-    if (Date.now() - this.lastMoodAt > 45000 && this.state.mood !== 'low-battery' && this.state.mood !== 'charging') {
+    if (Date.now() - this.lastMoodAt > 45000 && Date.now() > this.specialMoodUntil) {
       this.lastMoodAt = Date.now()
       if (this.state.boredom > 65) this.state.mood = 'bored'
       else if (this.state.energy < 25) this.state.mood = 'sleepy'
@@ -140,7 +171,10 @@ export default {
     this.checkReminders(now)
     if (this.focusEndsAt && Date.now() >= this.focusEndsAt) {
       this.focusEndsAt = 0
-      this.statusText = '专注时间结束，休息一下吧'
+      this.statusText = '专注结束，休息一下吧'
+      this.state.mood = 'cheerful'
+      this.specialMoodUntil = Date.now() + 30000
+      this.syncState()
       vibrator.vibrate({ mode: 'long' })
     }
     if (Date.now() - this.lastSavedAt > 30000) {
@@ -154,6 +188,7 @@ export default {
     if (now.getHours() === 21 && now.getMinutes() === 30 && this.state.lastBedtimeDate !== dateKey) {
       this.state.lastBedtimeDate = dateKey
       this.state.mood = 'goodnight'
+      this.specialMoodUntil = Date.now() + 60000
       this.statusText = '21:30 了，准备休息吧'
       vibrator.vibrate({ mode: 'long' })
       this.syncState()
@@ -163,7 +198,8 @@ export default {
   petTapped() {
     this.state = registerInteraction(this.state, Date.now())
     this.state.mood = 'love'
-    this.statusText = '收到！亲密度 +1'
+    this.specialMoodUntil = Date.now() + 12000
+    this.statusText = '收到你的触摸了'
     vibrator.vibrate({ mode: 'short' })
     this.syncState()
     saveState(this.state)
@@ -173,6 +209,7 @@ export default {
     this.focusEndsAt = Date.now() + 25 * 60 * 1000
     this.statusText = '专注开始，25 分钟后提醒'
     this.state.mood = 'determined'
+    this.specialMoodUntil = Date.now() + 30000
     this.syncState()
     vibrator.vibrate({ mode: 'short' })
   },
@@ -180,7 +217,8 @@ export default {
   showMood() {
     const current = expressions.indexOf(this.state.mood)
     this.state.mood = expressions[(current + 1) % expressions.length]
-    this.statusText = '心情切换：' + this.state.mood
+    this.specialMoodUntil = Date.now() + 10000
+    this.statusText = '心情：' + this.state.mood
     this.syncState()
   }
 }
@@ -192,77 +230,77 @@ export default {
   height: 100%;
   flex-direction: column;
   align-items: center;
-  background-color: #fff8fc;
+  background-color: #050609;
 }
 .top-row {
   width: 100%;
-  height: 30px;
-  padding-left: 6px;
-  padding-right: 6px;
+  height: 26px;
+  padding-left: 8px;
+  padding-right: 8px;
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
 }
-.time { font-size: 16px; color: #4c3d50; font-weight: bold; }
-.battery { font-size: 11px; color: #6d6070; }
-.pet-stage {
+.time { font-size: 12px; color: #b9c5d0; }
+.battery { font-size: 10px; color: #78d9d1; }
+.face-stage {
   flex: 1;
   width: 100%;
   justify-content: center;
   align-items: center;
 }
-.halo {
-  position: absolute;
-  width: 84px;
-  height: 84px;
-  border-radius: 42px;
-  background-color: #e8fbf7;
-  opacity: 0.9;
-}
-.pet {
-  width: 78px;
-  height: 104px;
-  align-items: center;
+.face-wrap {
+  width: 86px;
+  height: 76px;
   justify-content: center;
-  animation-name: floaty;
-  animation-duration: 2600ms;
+  align-items: center;
+}
+.eyes {
+  width: 66px;
+  height: 30px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+.eye {
+  width: 24px;
+  height: 28px;
+  color: #f8fbff;
+  font-size: 27px;
+  text-align: center;
+  font-weight: bold;
+  animation-name: blink;
+  animation-duration: 4200ms;
   animation-iteration-count: infinite;
   animation-timing-function: ease-in-out;
 }
-.hair { font-size: 18px; color: #55bfb5; }
-.face { font-size: 22px; color: #3e3942; font-weight: bold; }
-.body { font-size: 22px; color: #68c9bd; }
-.mood { margin-top: 6px; font-size: 11px; color: #635467; }
-.hint { margin-top: 5px; font-size: 10px; color: #a397a8; }
-.stats {
+.right-eye { animation-delay: 90ms; }
+.mouth {
+  margin-top: 2px;
+  height: 26px;
+  color: #f8fbff;
+  font-size: 25px;
+  text-align: center;
+  font-weight: bold;
+}
+.mood { margin-top: 14px; font-size: 10px; color: #83dcd4; }
+.hint { margin-top: 7px; font-size: 9px; color: #68727d; }
+.bottom-row {
   width: 100%;
-  padding-left: 3px;
-  padding-right: 3px;
+  min-height: 32px;
+  padding-left: 8px;
+  padding-right: 8px;
+  padding-bottom: 6px;
   flex-direction: row;
-  justify-content: space-around;
+  justify-content: space-between;
+  align-items: center;
 }
-.stat { font-size: 9px; color: #6e5b70; }
-.actions {
-  width: 100%;
-  padding-top: 8px;
-  padding-bottom: 5px;
-  flex-direction: row;
-  justify-content: space-around;
-}
-.action {
-  font-size: 10px;
-  color: #fff;
-  background-color: #75cfc4;
-  border-radius: 16px;
-  padding-left: 7px;
-  padding-right: 7px;
-  padding-top: 7px;
-  padding-bottom: 7px;
-}
-.footer { font-size: 9px; color: #a093a4; padding-bottom: 8px; }
-@keyframes floaty {
-  0% { transform: translateY(0px); }
-  50% { transform: translateY(-5px); }
-  100% { transform: translateY(0px); }
+.action { font-size: 9px; color: #8be5dc; }
+.status { font-size: 8px; color: #68727d; }
+@keyframes blink {
+  0% { transform: scaleY(1); opacity: 1; }
+  4% { transform: scaleY(0.12); opacity: 0.9; }
+  8% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 1; }
 }
 </style>
