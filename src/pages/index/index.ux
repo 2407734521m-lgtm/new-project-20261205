@@ -1,9 +1,9 @@
 <template>
-  <div class="page" onclick="petTapped">
-    <div class="face-stage">
+  <div class="page">
+    <div class="face-stage" onclick="petTapped">
       <div class="eyes">
-        <div class="eye {{ eyeLeftClass }}"></div>
-        <div class="eye {{ eyeRightClass }}"></div>
+        <div class="eye left-eye {{ eyeLeftClass }}"></div>
+        <div class="eye right-eye {{ eyeRightClass }}"></div>
       </div>
       <text class="heart" if="{{ heartVisible }}">♥</text>
       <text class="status">{{ statusText }}</text>
@@ -240,7 +240,7 @@ export default {
   animation-iteration-count: infinite;
   animation-timing-function: ease-in-out;
 }
-.eye:nth-child(2) { animation-delay: 120ms; }
+.right-eye { animation-delay: 120ms; }
 .round-eye { width: 15px; height: 15px; border-radius: 8px; }
 .wide-eye { width: 19px; height: 19px; border-radius: 10px; }
 .soft-eye { width: 15px; height: 11px; border-radius: 8px; }
