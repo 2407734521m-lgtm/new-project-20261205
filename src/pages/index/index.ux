@@ -2,8 +2,8 @@
   <div class="page">
     <div class="face-stage" onclick="petTapped">
       <div class="eyes">
-        <div class="eye left-eye {{ eyeLeftClass }}"></div>
-        <div class="eye right-eye {{ eyeRightClass }}"></div>
+        <div class="eye left-eye {{ eyeLeftClass }} {{ eyeMotionClass }}"></div>
+        <div class="eye right-eye {{ eyeRightClass }} {{ eyeMotionClass }}"></div>
       </div>
       <text class="heart" if="{{ heartVisible }}">♥</text>
       <text class="status">{{ statusText }}</text>
@@ -61,6 +61,27 @@ const EYE_MAP = {
   goodnight: ['closed-eye', 'closed-eye']
 }
 
+const MOTION_MAP = {
+  sleepy: 'slow-blink',
+  sleeping: 'slow-blink',
+  tired: 'slow-blink',
+  relaxed: 'slow-blink',
+  bored: 'slow-blink',
+  'low-battery': 'slow-blink',
+  goodnight: 'slow-blink',
+  surprised: 'alert-blink',
+  scared: 'alert-blink',
+  confused: 'double-blink',
+  curious: 'double-blink',
+  excited: 'double-blink',
+  energetic: 'double-blink',
+  playful: 'double-blink',
+  cheerful: 'double-blink',
+  love: 'soft-blink',
+  happy: 'soft-blink',
+  charging: 'soft-blink'
+}
+
 const MOOD_LABELS = {
   happy: '心情不错',
   sleepy: '有点困了',
@@ -78,6 +99,7 @@ export default {
     batteryText: '--%',
     eyeLeftClass: 'round-eye',
     eyeRightClass: 'round-eye',
+    eyeMotionClass: 'soft-blink',
     heartVisible: false,
     statusText: '',
     state: { affection: 20, energy: 85, boredom: 10, mood: 'happy', lastInteraction: 0, lastDriftAt: 0 },
@@ -109,6 +131,7 @@ export default {
     const face = EYE_MAP[this.state.mood] || EYE_MAP.happy
     this.eyeLeftClass = face[0]
     this.eyeRightClass = face[1]
+    this.eyeMotionClass = MOTION_MAP[this.state.mood] || 'natural-blink'
   },
 
   tick() {
@@ -235,12 +258,17 @@ export default {
   height: 15px;
   background-color: #ffffff;
   border-radius: 8px;
-  animation-name: idle-blink;
-  animation-duration: 5200ms;
+  animation-duration: 4800ms;
   animation-iteration-count: infinite;
   animation-timing-function: ease-in-out;
 }
-.right-eye { animation-delay: 120ms; }
+.left-eye { animation-delay: 0ms; }
+.right-eye { animation-delay: 140ms; }
+.natural-blink { animation-name: natural-blink; }
+.soft-blink { animation-name: soft-blink; }
+.double-blink { animation-name: double-blink; }
+.slow-blink { animation-name: slow-blink; }
+.alert-blink { animation-name: alert-blink; animation-duration: 2200ms; }
 .round-eye { width: 15px; height: 15px; border-radius: 8px; }
 .wide-eye { width: 19px; height: 19px; border-radius: 10px; }
 .soft-eye { width: 15px; height: 11px; border-radius: 8px; }
@@ -275,10 +303,37 @@ export default {
 }
 .battery { font-size: 9px; color: #77828d; }
 .action { font-size: 9px; color: #8be5dc; }
-@keyframes idle-blink {
+@keyframes natural-blink {
   0% { transform: scaleY(1); }
-  3% { transform: scaleY(0.15); }
+  2.5% { transform: scaleY(0.12); }
+  5% { transform: scaleY(1); }
+  100% { transform: scaleY(1); }
+}
+@keyframes soft-blink {
+  0% { transform: scaleY(1); }
+  3% { transform: scaleY(0.18); }
   6% { transform: scaleY(1); }
+  100% { transform: scaleY(1); }
+}
+@keyframes double-blink {
+  0% { transform: scaleY(1); }
+  2% { transform: scaleY(0.12); }
+  4% { transform: scaleY(1); }
+  7% { transform: scaleY(0.12); }
+  10% { transform: scaleY(1); }
+  100% { transform: scaleY(1); }
+}
+@keyframes slow-blink {
+  0% { transform: scaleY(0.72); }
+  42% { transform: scaleY(0.72); }
+  46% { transform: scaleY(0.12); }
+  51% { transform: scaleY(0.72); }
+  100% { transform: scaleY(0.72); }
+}
+@keyframes alert-blink {
+  0% { transform: scaleY(1); }
+  12% { transform: scaleY(1.12); }
+  24% { transform: scaleY(1); }
   100% { transform: scaleY(1); }
 }
 </style>
