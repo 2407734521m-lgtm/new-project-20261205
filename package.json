@@ -2,7 +2,9 @@
   "name": "miku-band-pet",
   "version": "0.1.0",
   "description": "Offline Vela desktop pet for Xiaomi Smart Band 10 NFC",
-  "engines": { "node": ">=14" },
+  "engines": {
+    "node": ">=16"
+  },
   "scripts": {
     "build": "aiot build",
     "release": "aiot release"
