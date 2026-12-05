@@ -1,0 +1,10 @@
+<script>
+export default {
+  onCreate() {
+    console.log('Miku Pet created')
+  },
+  onDestroy() {
+    console.log('Miku Pet destroyed')
+  }
+}
+</script>
