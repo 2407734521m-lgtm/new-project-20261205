@@ -1,19 +1,26 @@
 <template>
   <div class="page">
-    <div class="face-stage" onclick="petTapped">
-      <div class="eyes">
-        <div class="miku-accent accent-left"></div>
-        <div class="eye left-eye {{ eyeLeftClass }} {{ eyeMotionClass }}"></div>
-        <div class="eye right-eye {{ eyeRightClass }} {{ eyeMotionClass }}"></div>
-        <div class="miku-accent accent-right"></div>
-      </div>
-      <text class="heart" if="{{ heartVisible }}">♥</text>
-      <text class="status">{{ statusText }}</text>
+    <div class="face-hit" onclick="petTapped"></div>
+    <div class="accent accent-top" onclick="petTapped"></div>
+    <div class="eye-slot slot-left {{ gazeClass }}" onclick="petTapped">
+      <div class="eye {{ leftDisplayClass }} {{ blinkClass }}" if="{{ !leftShowHeart }}"></div>
+      <div class="mh-lobe mh-lobe-a" if="{{ leftShowHeart }}"></div>
+      <div class="mh-lobe mh-lobe-b" if="{{ leftShowHeart }}"></div>
+      <div class="mh-body" if="{{ leftShowHeart }}"></div>
     </div>
-    <div class="bottom-row">
-      <text class="battery">{{ batteryText }}</text>
-      <text class="action" onclick="startFocus">专注 25′</text>
+    <div class="eye-slot slot-right {{ gazeClass }}" onclick="petTapped">
+      <div class="eye {{ rightDisplayClass }} {{ blinkClass }}" if="{{ !rightShowHeart }}"></div>
+      <div class="mh-lobe mh-lobe-a" if="{{ rightShowHeart }}"></div>
+      <div class="mh-lobe mh-lobe-b" if="{{ rightShowHeart }}"></div>
+      <div class="mh-body" if="{{ rightShowHeart }}"></div>
     </div>
+    <div class="accent accent-bottom" onclick="petTapped"></div>
+    <div class="heart-lobe heart-lobe-a" if="{{ heartVisible }}"></div>
+    <div class="heart-lobe heart-lobe-b" if="{{ heartVisible }}"></div>
+    <div class="heart-body" if="{{ heartVisible }}"></div>
+    <text class="status" onclick="petTapped">{{ statusText }}</text>
+    <text class="battery" onclick="petTapped">{{ batteryText }}</text>
+    <text class="action" onclick="startFocus">专注 25′</text>
   </div>
 </template>
 
@@ -88,7 +95,14 @@ export default {
     batteryText: '--%',
     eyeLeftClass: 'round-eye',
     eyeRightClass: 'round-eye',
+    leftDisplayClass: 'round-eye',
+    rightDisplayClass: 'round-eye',
+    leftShowHeart: false,
+    rightShowHeart: false,
     eyeMotionClass: 'soft-blink',
+    blinkClass: 'blink-open',
+    blinkClosed: false,
+    gazeClass: 'gaze-center',
     heartVisible: false,
     statusText: '',
     state: { affection: 20, energy: 85, boredom: 10, mood: 'happy', lastInteraction: 0, lastDriftAt: 0 },
@@ -98,7 +112,12 @@ export default {
     lastSavedAt: 0,
     specialMoodUntil: 0,
     heartUntil: 0,
-    timerId: null
+    timerId: null,
+    blinkTimerId: null,
+    nextBlinkAt: 0,
+    blinkUntil: 0,
+    blinkStage: 0,
+    nextGazeAt: 0
   },
 
   onInit() {
@@ -108,11 +127,15 @@ export default {
       self.syncState()
       self.tick()
       self.timerId = setInterval(function () { self.tick() }, 1000)
+      self.nextBlinkAt = Date.now() + 1500
+      self.nextGazeAt = Date.now() + 3000
+      self.blinkTimerId = setInterval(function () { self.blinkTick() }, 90)
     })
   },
 
   onDestroy() {
     if (this.timerId) clearInterval(this.timerId)
+    if (this.blinkTimerId) clearInterval(this.blinkTimerId)
     saveState(this.state)
   },
 
@@ -121,6 +144,57 @@ export default {
     this.eyeLeftClass = face[0]
     this.eyeRightClass = face[1]
     this.eyeMotionClass = MOTION_MAP[this.state.mood] || 'natural-blink'
+    this.refreshEyes()
+  },
+
+  refreshEyes() {
+    this.leftShowHeart = this.eyeLeftClass === 'heart-eye' && !this.blinkClosed
+    this.rightShowHeart = this.eyeRightClass === 'heart-eye' && !this.blinkClosed
+    this.leftDisplayClass = this.eyeLeftClass === 'heart-eye' ? 'closed-eye' : this.eyeLeftClass
+    this.rightDisplayClass = this.eyeRightClass === 'heart-eye' ? 'closed-eye' : this.eyeRightClass
+  },
+
+  blinkTick() {
+    const now = Date.now()
+    const motion = this.eyeMotionClass
+
+    if (now >= this.nextGazeAt) {
+      const gazes = ['gaze-center', 'gaze-left', 'gaze-center', 'gaze-right', 'gaze-up']
+      this.gazeClass = gazes[Math.floor(Math.random() * gazes.length)]
+      this.nextGazeAt = now + 2800 + Math.random() * 3200
+    }
+
+    if (this.blinkUntil && now >= this.blinkUntil) {
+      this.blinkUntil = 0
+      if (this.blinkStage === 1) {
+        this.blinkStage = 2
+        this.blinkClass = 'blink-open'
+        this.blinkClosed = false
+        this.refreshEyes()
+        this.nextBlinkAt = now + 140
+        return
+      }
+      this.blinkStage = 0
+      this.blinkClass = motion === 'slow-blink' ? 'blink-half' : 'blink-open'
+      this.blinkClosed = false
+      this.refreshEyes()
+      const base = motion === 'slow-blink' ? 5200 : motion === 'alert-blink' ? 2200 : 2600
+      this.nextBlinkAt = now + base + Math.random() * 2200
+      return
+    }
+
+    if (!this.blinkUntil && now >= this.nextBlinkAt) {
+      if (motion === 'alert-blink') {
+        this.blinkClass = 'blink-wide'
+        this.blinkUntil = now + 260
+      } else {
+        this.blinkClass = 'blink-closed'
+        this.blinkClosed = true
+        this.refreshEyes()
+        this.blinkUntil = now + (motion === 'slow-blink' ? 300 : 130)
+        if (motion === 'double-blink' && this.blinkStage === 0) this.blinkStage = 1
+      }
+    }
   },
 
   tick() {
@@ -129,26 +203,37 @@ export default {
     if (Date.now() - this.lastBatteryAt > 60000) {
       this.lastBatteryAt = Date.now()
       const self = this
-      battery.getStatus({
-        success: function (data) {
-          const level = Math.round(data.level * 100)
-          self.batteryText = level + '%'
-          if (Date.now() > self.specialMoodUntil) {
-            if (level <= 15) {
-              self.state.mood = 'low-battery'
-            } else if (data.charging) {
-              self.state.mood = 'charging'
-            } else if (self.state.mood === 'charging' || self.state.mood === 'low-battery') {
-              self.state.mood = 'happy'
+      if (!battery || !battery.getStatus) {
+        this.batteryText = '--%'
+      } else {
+        battery.getStatus({
+          success: function (data) {
+            const raw = data ? data.level : -1
+            if (typeof raw !== 'number' || raw < 0 || raw > 1) {
+              self.batteryText = '--%'
+              return
             }
-            self.syncState()
+            let level = Math.round(raw * 100)
+            if (level < 0) level = 0
+            if (level > 100) level = 100
+            self.batteryText = level + '%'
+            if (Date.now() > self.specialMoodUntil) {
+              if (level <= 15) {
+                self.state.mood = 'low-battery'
+              } else if (data.charging) {
+                self.state.mood = 'charging'
+              } else if (self.state.mood === 'charging' || self.state.mood === 'low-battery') {
+                self.state.mood = 'happy'
+              }
+              self.syncState()
+            }
+          },
+          fail: function (err, code) {
+            self.batteryText = '--%'
+            console.log('battery error', code)
           }
-        },
-        fail: function (err, code) {
-          self.batteryText = '--%'
-          console.log('battery error', code)
-        }
-      })
+        })
+      }
     }
 
     this.state = applyIdleDrift(this.state, Date.now())
@@ -194,7 +279,7 @@ export default {
     this.state = registerInteraction(this.state, Date.now())
     this.state.mood = 'love'
     this.specialMoodUntil = Date.now() + 12000
-    this.heartUntil = Date.now() + 900
+    this.heartUntil = Date.now() + 1200
     this.heartVisible = true
     this.statusText = ''
     vibrator.vibrate({ mode: 'short' })
@@ -218,124 +303,146 @@ export default {
 .page {
   width: 100%;
   height: 100%;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
   background-color: #000000;
 }
-.face-stage {
-  flex: 1;
-  width: 100%;
+.face-hit {
+  position: absolute;
+  width: 106px;
+  height: 260px;
+  left: 0px;
+  top: 0px;
+}
+.accent {
+  position: absolute;
+  width: 9px;
+  height: 2px;
+  left: 62px;
+  background-color: #54d6d0;
+  border-radius: 2px;
+}
+.accent-top { left: 62px; top: 48px; transform: rotate(-24deg); }
+.accent-bottom { left: 62px; top: 210px; transform: rotate(24deg); }
+.eye-slot {
+  position: absolute;
+  width: 26px;
+  height: 24px;
+  left: 53px;
   justify-content: center;
   align-items: center;
 }
-.eyes {
-  width: 88px;
-  height: 30px;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-}
+.slot-left { top: 85px; }
+.slot-right { top: 151px; }
+.gaze-center { margin-top: 0px; margin-left: 0px; }
+.gaze-left { margin-top: -7px; margin-left: 0px; }
+.gaze-right { margin-top: 7px; margin-left: 0px; }
+.gaze-up { margin-top: 0px; margin-left: 4px; }
 .eye {
   width: 15px;
   height: 15px;
   background-color: #ffffff;
   border-radius: 8px;
   transition-property: width, height;
-  transition-duration: 180ms;
+  transition-duration: 120ms;
   transition-timing-function: ease-out;
-  animation-duration: 4800ms;
-  animation-iteration-count: infinite;
-  animation-timing-function: ease-in-out;
 }
-.left-eye { animation-delay: 0ms; }
-.right-eye { animation-delay: 140ms; }
-.natural-blink { animation-name: natural-blink; }
-.soft-blink { animation-name: soft-blink; }
-.double-blink { animation-name: double-blink; }
-.slow-blink { animation-name: slow-blink; }
-.alert-blink { animation-name: alert-blink; animation-duration: 2200ms; }
-.miku-accent { width: 2px; height: 8px; background-color: #54d6d0; border-radius: 2px; }
-.accent-left { transform: rotate(-24deg); margin-right: 3px; }
-.accent-right { transform: rotate(24deg); margin-left: 3px; }
 .round-eye { width: 15px; height: 15px; border-radius: 8px; }
-.smile-eye { width: 17px; height: 11px; border-radius: 10px 10px 4px 4px; }
-.crescent-eye { width: 18px; height: 5px; border-radius: 2px 2px 10px 10px; }
-.heavy-lid-eye { width: 18px; height: 7px; border-radius: 8px 8px 2px 2px; }
-.tall-eye { width: 12px; height: 20px; border-radius: 9px; }
-.look-up-eye { width: 14px; height: 9px; border-radius: 9px 9px 3px 3px; transform: translateY(-3px); }
-.tilt-eye { width: 17px; height: 8px; border-radius: 8px; transform: rotate(10deg); }
-.tear-eye { width: 11px; height: 16px; border-radius: 8px 8px 9px 2px; }
-.pout-eye { width: 17px; height: 6px; border-radius: 3px; transform: rotate(5deg); }
-.sharp-eye { width: 18px; height: 6px; border-radius: 2px 8px 2px 8px; transform: rotate(-10deg); }
-.flat-eye { width: 17px; height: 3px; border-radius: 2px; }
+.smile-eye { width: 11px; height: 17px; border-radius: 4px 10px 10px 4px; }
+.crescent-eye { width: 5px; height: 18px; border-radius: 10px 2px 2px 10px; }
+.heavy-lid-eye { width: 7px; height: 18px; border-radius: 2px 8px 8px 2px; }
+.tall-eye { width: 20px; height: 12px; border-radius: 9px; }
+.look-up-eye { width: 9px; height: 14px; border-radius: 3px 9px 9px 3px; transform: translateX(3px); }
+.tilt-eye { width: 8px; height: 17px; border-radius: 8px; transform: rotate(10deg); margin-left: 2px; margin-top: -1px; }
+.tear-eye { width: 16px; height: 11px; border-radius: 2px 8px 8px 9px; }
+.pout-eye { width: 6px; height: 17px; border-radius: 3px; transform: rotate(5deg); margin-left: 1px; }
+.sharp-eye { width: 6px; height: 18px; border-radius: 8px 2px 8px 2px; transform: rotate(-10deg); margin-left: -2px; margin-top: 1px; }
+.flat-eye { width: 3px; height: 17px; border-radius: 2px; }
 .small-eye { width: 9px; height: 9px; border-radius: 6px; }
-.worried-eye { width: 15px; height: 10px; border-radius: 10px 10px 3px 3px; transform: rotate(8deg); }
-.uneven-eye { width: 14px; height: 5px; border-radius: 8px 8px 2px 2px; transform: rotate(-7deg); }
+.worried-eye { width: 10px; height: 15px; border-radius: 3px 10px 10px 3px; transform: rotate(8deg); margin-left: 1px; margin-top: -1px; }
+.uneven-eye { width: 5px; height: 14px; border-radius: 2px 8px 8px 2px; transform: rotate(-7deg); margin-left: -1px; }
 .wide-eye { width: 19px; height: 19px; border-radius: 10px; }
-.soft-eye { width: 15px; height: 11px; border-radius: 8px; }
-.sleepy-eye { width: 19px; height: 9px; border-radius: 10px 10px 3px 3px; }
-.closed-eye { width: 20px; height: 3px; border-radius: 3px; }
-.wink-eye { width: 20px; height: 4px; border-radius: 4px; }
-.happy-eye { width: 18px; height: 9px; border-radius: 10px 10px 3px 3px; }
-.heart-eye { width: 16px; height: 16px; border-radius: 3px; transform: rotate(45deg); background-color: #ff526f; }
-.spark-eye { width: 17px; height: 17px; border-radius: 2px; transform: rotate(45deg); }
-.angry-eye { width: 19px; height: 5px; border-radius: 3px; transform: rotate(-12deg); }
-.sad-eye { width: 15px; height: 12px; border-radius: 10px 10px 3px 3px; }
-.heart {
+.soft-eye { width: 11px; height: 15px; border-radius: 8px; }
+.sleepy-eye { width: 9px; height: 19px; border-radius: 3px 10px 10px 3px; }
+.closed-eye { width: 3px; height: 20px; border-radius: 3px; }
+.wink-eye { width: 4px; height: 20px; border-radius: 4px; }
+.happy-eye { width: 9px; height: 18px; border-radius: 3px 10px 10px 3px; }
+.spark-eye { width: 17px; height: 17px; border-radius: 4px; transform: rotate(45deg); margin-left: 9px; margin-top: -4px; }
+.angry-eye { width: 5px; height: 19px; border-radius: 3px; transform: rotate(-12deg); margin-left: -2px; margin-top: 1px; }
+.sad-eye { width: 12px; height: 15px; border-radius: 3px 10px 10px 3px; }
+.blink-open { }
+.blink-half { width: 6px; }
+.blink-closed { width: 2px; }
+.blink-wide { width: 21px; }
+.mh-lobe {
   position: absolute;
-  margin-top: -38px;
-  color: #ff526f;
-  font-size: 15px;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: #ff526f;
+  left: 12px;
+}
+.mh-lobe-a { top: 5px; }
+.mh-lobe-b { top: 12px; }
+.mh-body {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  left: 12px;
+  top: 5px;
+  border-radius: 2px;
+  background-color: #ff526f;
+  transform: rotate(45deg);
+}
+.heart-lobe {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+  background-color: #ff526f;
+  left: 91px;
+}
+.heart-lobe-a { top: 121px; }
+.heart-lobe-b { top: 129px; }
+.heart-body {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  left: 92px;
+  top: 122px;
+  border-radius: 2px;
+  background-color: #ff526f;
+  transform: rotate(45deg);
 }
 .status {
-  margin-top: 24px;
+  position: absolute;
+  width: 84px;
+  height: 14px;
+  left: 49px;
+  top: 88px;
   font-size: 9px;
   color: #9aa4af;
+  text-align: center;
+  transform: rotate(90deg);
 }
-.bottom-row {
-  width: 100%;
-  min-height: 24px;
-  padding-left: 8px;
-  padding-right: 8px;
-  padding-bottom: 5px;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
+.battery {
+  position: absolute;
+  width: 28px;
+  height: 14px;
+  left: 21px;
+  top: 25px;
+  font-size: 9px;
+  color: #77828d;
+  text-align: center;
+  transform: rotate(90deg);
 }
-.battery { font-size: 9px; color: #77828d; }
-.action { font-size: 9px; color: #8be5dc; }
-@keyframes natural-blink {
-  0% { transform: scaleY(1); }
-  2.5% { transform: scaleY(0.12); }
-  5% { transform: scaleY(1); }
-  100% { transform: scaleY(1); }
-}
-@keyframes soft-blink {
-  0% { transform: scaleY(1); }
-  3% { transform: scaleY(0.18); }
-  6% { transform: scaleY(1); }
-  100% { transform: scaleY(1); }
-}
-@keyframes double-blink {
-  0% { transform: scaleY(1); }
-  2% { transform: scaleY(0.12); }
-  4% { transform: scaleY(1); }
-  7% { transform: scaleY(0.12); }
-  10% { transform: scaleY(1); }
-  100% { transform: scaleY(1); }
-}
-@keyframes slow-blink {
-  0% { transform: scaleY(0.72); }
-  42% { transform: scaleY(0.72); }
-  46% { transform: scaleY(0.12); }
-  51% { transform: scaleY(0.72); }
-  100% { transform: scaleY(0.72); }
-}
-@keyframes alert-blink {
-  0% { transform: scaleY(1); }
-  12% { transform: scaleY(1.12); }
-  24% { transform: scaleY(1); }
-  100% { transform: scaleY(1); }
+.action {
+  position: absolute;
+  width: 64px;
+  height: 20px;
+  left: 24px;
+  top: 200px;
+  font-size: 9px;
+  color: #8be5dc;
+  text-align: center;
+  transform: rotate(90deg);
 }
 </style>
